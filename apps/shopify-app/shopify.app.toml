@@ -1,0 +1,63 @@
+# This file stores configurations for your Shopify app.
+# Managed by `shopify app dev` / `shopify app config link`.
+
+name = "Northline Supply"
+client_id = ""
+application_url = "https://northline-app.example.com"
+embedded = true
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+scopes = "read_products,write_products,read_orders,read_inventory"
+
+[auth]
+redirect_urls = ["https://northline-app.example.com/auth/callback"]
+
+[webhooks]
+api_version = "2026-10"
+
+  # Handled by: app/routes/webhooks.app.uninstalled.tsx
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/uninstalled"
+  topics = ["app/uninstalled"]
+
+  # Handled by: app/routes/webhooks.app.scopes_update.tsx
+  [[webhooks.subscriptions]]
+  topics = ["app/scopes_update"]
+  uri = "/webhooks/app/scopes_update"
+
+  # Handled by: app/routes/webhooks.orders.create.tsx
+  [[webhooks.subscriptions]]
+  topics = ["orders/create"]
+  uri = "/webhooks/orders/create"
+
+  # Mandatory compliance topics (task 24 security checklist)
+  # See: https://shopify.dev/docs/apps/build/privacy-law-compliance
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/customers/data_request"
+  compliance_topics = ["customers/data_request"]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/customers/redact"
+  compliance_topics = ["customers/redact"]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/shop/redact"
+  compliance_topics = ["shop/redact"]
+
+  # Week 3–4 additions (routes land with tasks 11/12/15):
+  # [[webhooks.subscriptions]]
+  # topics = ["refunds/create"]
+  # uri = "/webhooks/refunds/create"
+  #
+  # [[webhooks.subscriptions]]
+  # topics = ["products/update"]
+  # uri = "/webhooks/products/update"
+  #
+  # [[webhooks.subscriptions]]
+  # topics = ["inventory_levels/update"]
+  # uri = "/webhooks/inventory_levels/update"
+
+[build]
+automatically_update_urls_on_dev = true
+dev_store_url = "northline-supply.myshopify.com"

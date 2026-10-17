@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Environment — never commit secrets
+.env
+.env.*
+!.env.example
+
+# Shopify CLI artifacts
+.shopify/*
+.shopify.lock
+
+# Databases
+*.sqlite
+*.sqlite-journal
+
+# Logs & caches
+*.log
+.cache/
+.DS_Store
+coverage/
+docs/analyze/

@@ -1,0 +1,11 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+  # Shopify CLI extensions live in a nested workspace
+  - "apps/shopify-app/extensions/*"
+
+onlyBuiltDependencies:
+  - esbuild
+  - "@tailwindcss/oxide"
+  - "@shopify/plugin-cloudflare"
+  - workerd

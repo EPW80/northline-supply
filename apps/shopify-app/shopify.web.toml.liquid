@@ -1,0 +1,12 @@
+name = "remix"
+roles = ["frontend", "backend"]
+webhooks_path = "/webhooks/app/uninstalled"
+
+{%- assign exec = dependency_manager | append: ' exec' -%}
+{%- if dependency_manager == 'yarn' -%}
+{%- assign exec = 'yarn' -%}
+{%- endif %}
+[commands]
+# Migrations live in the shared packages/db workspace (Drizzle on Postgres).
+dev = "{{ exec }} pnpm --filter @northline/db migrate && {{ exec }} remix vite:dev"
+

@@ -1,0 +1,106 @@
+# Task 3 — CI skeleton: typecheck, lint, and test in parallel on every PR,
+# plus deploy-on-merge of the storefront to Oxygen (pulled forward from
+# task 21 per DEVELOPMENT_PLAN.md §2.1).
+#
+# Required repository secrets for the Oxygen deploy job:
+#   SHOPIFY_OXYGEN_DEPLOY_TOKEN  (Shopify CLI: `shopify oxygen deploy --token`)
+# The job is skipped automatically when the token is not configured yet.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SHOPIFY_OXYGEN_DEPLOY_TOKEN: ${{ secrets.SHOPIFY_OXYGEN_DEPLOY_TOKEN }}
+
+jobs:
+  quality:
+    name: ${{ matrix.cmd }} — ${{ matrix.workspace }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { workspace: "@northline/storefront", cmd: typecheck }
+          - { workspace: "@northline/storefront", cmd: lint }
+          - { workspace: "@northline/storefront", cmd: test }
+          - { workspace: "@northline/shopify-app", cmd: typecheck }
+          - { workspace: "@northline/shopify-app", cmd: lint }
+          - { workspace: "@northline/db", cmd: typecheck }
+          - { workspace: "@northline/db", cmd: lint }
+          - { workspace: "@northline/db", cmd: test }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run ${{ matrix.cmd }}
+        run: pnpm --filter ${{ matrix.workspace }} ${{ matrix.cmd }}
+
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build all workspaces
+        run: pnpm -r --if-present build
+
+  deploy-oxygen:
+    name: Deploy storefront to Oxygen
+    runs-on: ubuntu-latest
+    needs: [quality, build]
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      env.SHOPIFY_OXYGEN_DEPLOY_TOKEN != ''
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build storefront
+        run: pnpm --filter @northline/storefront build
+
+      - name: Deploy to Oxygen
+        run: pnpm --filter @northline/storefront deploy
+        env:
+          SHOPIFY_OXYGEN_DEPLOY_TOKEN: ${{ secrets.SHOPIFY_OXYGEN_DEPLOY_TOKEN }}
