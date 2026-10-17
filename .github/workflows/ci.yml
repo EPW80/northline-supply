@@ -78,10 +78,7 @@ jobs:
     name: Deploy storefront to Oxygen
     runs-on: ubuntu-latest
     needs: [quality, build]
-    if: >-
-      github.event_name == 'push' &&
-      github.ref == 'refs/heads/main' &&
-      env.SHOPIFY_OXYGEN_DEPLOY_TOKEN != ''
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
 
@@ -101,6 +98,14 @@ jobs:
         run: pnpm --filter @northline/storefront build
 
       - name: Deploy to Oxygen
+        if: env.SHOPIFY_OXYGEN_DEPLOY_TOKEN != ''
         run: pnpm --filter @northline/storefront deploy
         env:
           SHOPIFY_OXYGEN_DEPLOY_TOKEN: ${{ secrets.SHOPIFY_OXYGEN_DEPLOY_TOKEN }}
+
+      - name: Notice — Oxygen deploy skipped
+        if: env.SHOPIFY_OXYGEN_DEPLOY_TOKEN == ''
+        run: |
+          echo "Skipping Oxygen deploy: SHOPIFY_OXYGEN_DEPLOY_TOKEN secret is not configured."
+          echo "Add it under Settings → Secrets and variables → Actions to enable deploy-on-merge."
+
