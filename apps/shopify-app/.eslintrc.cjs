@@ -10,4 +10,9 @@ module.exports = {
   globals: {
     shopify: "readonly"
   },
+  settings: {
+    // Tests run on Vitest, which has a Jest-compatible API. The jest preset
+    // above can't detect a Jest install, so tell it which API to lint against.
+    jest: { version: 29 },
+  },
 };

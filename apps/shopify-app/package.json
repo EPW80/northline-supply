@@ -19,6 +19,7 @@
     "setup": "pnpm --filter @northline/db migrate",
     "lint": "eslint --cache --cache-location ./node_modules/.cache/eslint .",
     "typecheck": "tsc",
+    "test": "vitest run",
     "shopify": "shopify",
     "seed": "tsx scripts/seed/index.ts",
     "graphql-codegen": "graphql-codegen",
@@ -55,11 +56,10 @@
     "prettier": "^3.2.4",
     "tsx": "^4.20.0",
     "typescript": "^5.9.3",
-    "vite": "^6.2.2"
+    "vite": "^6.2.2",
+    "vitest": "^3.2.7"
   },
   "trustedDependencies": [
     "@shopify/plugin-cloudflare"
   ]
 }
-
-
