@@ -4,7 +4,8 @@ import { findAttribute, toMinorUnits } from "@northline/db";
 export interface OrderWebhookLineItem {
   id?: number;
   admin_graphql_api_id?: string;
-  sku?: string;
+  variant_id?: number | null;
+  sku?: string | null;
   title?: string;
   variant_title?: string | null;
   quantity?: number;
@@ -49,13 +50,18 @@ export function parseOrderWebhook(
   if (!payload.line_items) {
     throw new Error("Order payload missing line_items");
   }
+  // Never fall back to `payload.id`: it is a 64-bit ID and overflows the
+  // integer `order_number` column.
+  if (payload.order_number == null) {
+    throw new Error("Order payload missing order_number");
+  }
 
   const currency = payload.currency;
   const email = payload.email ?? payload.customer?.email ?? null;
 
   return {
     shopifyGid: payload.admin_graphql_api_id,
-    orderNumber: payload.order_number ?? payload.id,
+    orderNumber: payload.order_number,
     shopDomain,
     placedAt: new Date(payload.created_at ?? Date.now()),
     shopifyUpdatedAt: new Date(payload.updated_at ?? Date.now()),
@@ -71,15 +77,12 @@ export function parseOrderWebhook(
     isTest: payload.test ?? false,
     raw: payload as unknown as Record<string, unknown>,
     lineItems: payload.line_items.map((item) => {
-      if (!item.sku) {
-        throw new Error(`Line item ${item.id} missing sku`);
-      }
       const unitPriceMinor = toMinorUnits(item.price ?? "0", currency);
       return {
         shopifyGid:
           item.admin_graphql_api_id ?? `gid://shopify/LineItem/${item.id}`,
-        sku: item.sku,
-        title: item.title ?? item.sku,
+        sku: lineItemSku(item),
+        title: item.title ?? lineItemSku(item),
         variantTitle: item.variant_title ?? null,
         quantity: item.quantity ?? 1,
         unitPriceMinor,
@@ -87,6 +90,20 @@ export function parseOrderWebhook(
       };
     }),
   };
+}
+
+/**
+ * SKU for analytics grouping. Custom items, gift cards and many real products
+ * have no SKU, and rejecting them would drop the whole order, so fall back to
+ * a stable placeholder per variant (or per line when there is no variant).
+ */
+export function lineItemSku(
+  item: Pick<OrderWebhookLineItem, "sku" | "variant_id" | "id">,
+): string {
+  const sku = item.sku?.trim();
+  if (sku) return sku;
+  if (item.variant_id) return `NO-SKU-variant-${item.variant_id}`;
+  return `NO-SKU-line-${item.id ?? "unknown"}`;
 }
 
 /** Pull the referral code the storefront stored in cart attributes. */
