@@ -45,17 +45,22 @@ function packProduct(input: {
     price: price.toFixed(2),
     sku: `${input.skus}-${n}`,
   });
+  const variants = [
+    packOf(1, input.unitPrice),
+    packOf(10, input.unitPrice * 9), // ~10% off per unit at 10
+    packOf(50, input.unitPrice * 40), // ~20% off per unit at 50
+  ];
   return {
     handle: input.handle,
     title: input.title,
     description: input.description,
     vendor: "Northline Supply",
     tags: ["northline"],
-    options: [{ name: "Pack size", values: ["1", "10", "50"] }],
-    variants: [
-      packOf(1, input.unitPrice),
-      packOf(10, input.unitPrice * 9), // ~10% off per unit at 10
-      packOf(50, input.unitPrice * 40), // ~20% off per unit at 50
+    variants,
+    // Option values must match the variant option values exactly, or
+    // productSet rejects the variants.
+    options: [
+      { name: "Pack size", values: variants.map((v) => v.optionValues[0]!.name) },
     ],
     minQty: 10,
     volumeTiers: DEFAULT_TIERS,

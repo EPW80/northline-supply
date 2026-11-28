@@ -13,15 +13,13 @@
 //     on its own host (directory: https://mock.shop/llms.txt); PUBLIC_STORE_DOMAIN
 //     picks one (e.g. pets.mock.shop), otherwise the default store at mock.shop.
 //
-// `storeDomain` below is the default used only when PUBLIC_STORE_DOMAIN is unset.
-// It points at Shopify's public Hydrogen Preview store as an EXAMPLE — replace it
-// or set PUBLIC_STORE_DOMAIN. (mock.shop is a different data source.)
+// Real-store mode has no default store: PUBLIC_STORE_DOMAIN is required, so a
+// private token is never sent to a store it doesn't belong to.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import type { ShopAnalytics, ShopifyScriptsShop } from "@shopify/hydrogen";
 
 export const storefrontConfig = {
-  storeDomain: "hydrogen-preview.myshopify.com", // ← default; or set PUBLIC_STORE_DOMAIN
   i18n: { country: "US", language: "EN" },
 } as const;
 
@@ -53,10 +51,19 @@ export function getMockShopDomain(env: Pick<Env, "PUBLIC_STORE_DOMAIN">): string
   return isMockShopDomain(env.PUBLIC_STORE_DOMAIN) ? env.PUBLIC_STORE_DOMAIN : MOCK_SHOP_DOMAIN;
 }
 
-// Store domain for real-store mode: prefer the worker env (Oxygen injects
-// PUBLIC_STORE_DOMAIN for a linked storefront), else the configured default.
+// Store domain for real-store mode (Oxygen injects PUBLIC_STORE_DOMAIN for a
+// linked storefront). There is deliberately no fallback: a silent default would
+// send this store's private token to some other store and fail confusingly.
 export function getStoreDomain(env: Pick<Env, "PUBLIC_STORE_DOMAIN">): string {
-  return env.PUBLIC_STORE_DOMAIN || storefrontConfig.storeDomain;
+  const domain = env.PUBLIC_STORE_DOMAIN?.trim();
+  if (!domain) {
+    throw new Error(
+      "PUBLIC_STORE_DOMAIN is required when PRIVATE_STOREFRONT_API_TOKEN is set " +
+        "(for example northline-supply.myshopify.com). See .env.example, or run " +
+        "with MOCK_SHOP=1 for the tokenless mock.shop demo.",
+    );
+  }
+  return domain;
 }
 
 // Shop identity for Shopify scripts and analytics. The shop ID comes from the

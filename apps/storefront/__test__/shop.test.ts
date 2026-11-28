@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { getMockShopDomain, isMockShopDomain, shouldUseMockShop } from "../app/lib/shop.ts";
+import {
+  getMockShopDomain,
+  getStoreDomain,
+  isMockShopDomain,
+  shouldUseMockShop,
+} from "../app/lib/shop.ts";
 
 test("uses a real store only when credentials exist and mock mode is not forced", () => {
   assert.equal(shouldUseMockShop({}), true);
@@ -34,4 +39,10 @@ test("mock mode reads the store from PUBLIC_STORE_DOMAIN when it is a mock.shop 
     getMockShopDomain({ PUBLIC_STORE_DOMAIN: "hydrogen-preview.myshopify.com" }),
     "mock.shop",
   );
+});
+
+test("real-store mode requires PUBLIC_STORE_DOMAIN instead of falling back", () => {
+  assert.equal(getStoreDomain({ PUBLIC_STORE_DOMAIN: " real.myshopify.com " }), "real.myshopify.com");
+  assert.throws(() => getStoreDomain({}), /PUBLIC_STORE_DOMAIN is required/);
+  assert.throws(() => getStoreDomain({ PUBLIC_STORE_DOMAIN: "" }), /PUBLIC_STORE_DOMAIN is required/);
 });
